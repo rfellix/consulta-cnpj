@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta CNPJ completa</title>
+<meta name="description" content="Digite um CNPJ e veja os dados da Receita, alertas de pendências, onde conferir cada débito e o passo a passo para regularizar ou dar baixa, para MEI, ME, LTDA, SLU, S.A., sociedade simples, associação e cooperativa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eceef0);--mute:light-dark(#5b5f66,#a2a7ae);--line:light-dark(#d4d6da,#2c2f34);--acc:#ff4f00;--ok:light-dark(#0b7a3b,#4cd38a);--warn:light-dark(#9a5b00,#ffb547);--bad:light-dark(#b3261e,#ff7a70)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration-color:var(--acc);text-underline-offset:3px}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+button,input{font:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:500}
+.btn:focus-visible,input:focus-visible,.tab:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{.noprint{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid;border:1px solid #ccc}}
+</style>
+</head>
+<body>
+
+<style>
+header.top{background:#111;color:#f2f2f2;padding:28px 0 32px}
+header.top h1{font-size:clamp(30px,5vw,46px);font-weight:700;letter-spacing:-.02em}
+header.top p{color:#b9bcc1;margin:0 0 18px;max-width:62ch}
+.busca{display:flex;gap:10px;flex-wrap:wrap}
+.busca input{flex:1 1 260px;min-height:52px;font-size:20px;padding:0 16px;border-radius:12px;border:2px solid #3a3d42;background:#1c1e21;color:#fff;letter-spacing:.04em}
+.busca .btn{min-height:52px;font-size:17px}
+.msg{margin-top:10px;min-height:1.4em;color:#ffb39a}
+.hist{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.hist button{background:#26292d;color:#d8dbe0;border:1px solid #3a3d42;border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer;min-height:36px}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>Consulta CNPJ completa</h1>
+    <p>Digite o CNPJ para ver os dados oficiais da Receita, os alertas de pendência, onde conferir cada débito e o passo a passo para regularizar ou fechar a empresa.</p>
+    <form class="busca noprint" id="f">
+      <input id="cnpj" inputmode="text" autocomplete="off" placeholder="00.000.000/0000-00" aria-label="CNPJ" maxlength="18">
+      <button class="btn pri" type="submit">Consultar</button>
+    </form>
+    <div class="msg" id="msg" role="status"></div>
+    <div class="hist noprint" id="hist"></div>
+  </div>
+</header>
+
+<style>
+main{padding:24px 0 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+.vazio{color:var(--mute)}
+.topo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}
+.topo h2{font-size:clamp(22px,3.4vw,32px)}
+.fant{color:var(--mute);margin:0}
+.sit{display:inline-block;font-weight:700;padding:8px 14px;border-radius:10px;color:#fff;font-size:15px;white-space:nowrap}
+.tipo{display:inline-block;margin-top:10px;background:var(--acc);color:#fff;font-weight:600;border-radius:8px;padding:4px 10px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 20px;margin-top:16px}
+.grid div small{display:block;color:var(--mute);font-size:13px}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.alerta{border-left:5px solid var(--warn);padding:12px 14px;margin:10px 0;background:light-dark(#fff7ec,#2a2218);border-radius:0 10px 10px 0}
+.alerta.bad{border-color:var(--bad);background:light-dark(#fdeeee,#2b1a19)}
+.alerta.ok{border-color:var(--ok);background:light-dark(#edf8f1,#16261d)}
+.alerta b{display:block;margin-bottom:2px}
+.alerta ol{margin:6px 0 0;padding-left:20px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:13px}
+.lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px}
+.item h3{font-size:17px}
+.item p{margin:4px 0;color:var(--mute);font-size:15px}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin-right:4px;color:var(--mute)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.tab{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.passos{counter-reset:p;list-style:none;padding:0;margin:0}
+.passos li{counter-increment:p;position:relative;padding:0 0 16px 46px}
+.passos li::before{content:counter(p);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+.passos li b{display:block}
+.passos li span{color:var(--mute);font-size:15px}
+.nota{font-size:14px;color:var(--mute)}
+</style>
+<main class="wrap" id="main">
+  <section class="card vazio" id="inicio">
+    <h2>Como funciona</h2>
+    <p>A consulta usa os dados públicos do CNPJ na Receita Federal: situação cadastral, tipo de empresa, Simples/MEI, atividades, sócios e endereço. Com base neles, a página aponta as pendências prováveis.</p>
+    <p>Débitos em valores, declarações em atraso e certidões não são públicos. Para esses, a página lista cada consulta oficial com o link, o que ela mostra e qual acesso precisa (livre, gov.br, código de acesso ou certificado digital).</p>
+    <p>Aceita CNPJ numérico e o novo CNPJ alfanumérico.</p>
+  </section>
+  <div id="res"></div>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--mute);font-size:14px}
+</style>
+<footer>
+  <div class="wrap">
+    <p>Dados: Receita Federal (base pública do CNPJ), via BrasilAPI e Minha Receita. A base pública pode ter alguns dias de atraso; o comprovante oficial está nos links de consulta. Regras de baixa conferidas em dezembro de 2026. Para empresas com empregados, débitos altos ou sócios em disputa, confirme o caminho com um contador.</p>
+    <p>RTM Serviços Administrativos · WhatsApp (11) 99902-8193</p>
+  </div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const limpa=s=>String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
+const fmt=c=>c.length===14?`${c.slice(0,2)}.${c.slice(2,5)}.${c.slice(5,8)}/${c.slice(8,12)}-${c.slice(12)}`:c;
+const data=d=>{if(!d)return '';const [y,m,dd]=String(d).slice(0,10).split('-');return dd?`${dd}/${m}/${y}`:d};
+const anos=d=>{if(!d)return null;const a=new Date(String(d).slice(0,10)+'T12:00:00');return Math.floor((Date.now()-a)/31557600000)};
+const reais=v=>v==null?'':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const fone=t=>{t=String(t||'').replace(/\D/g,'');return t.length>=10?`(${t.slice(0,2)}) ${t.slice(2,-4)}-${t.slice(-4)}`:t};
+
+// Dígitos verificadores (vale para CNPJ numérico e alfanumérico)
+function valido(c){
+  if(!/^[0-9A-Z]{12}[0-9]{2}$/.test(c)||/^(\d)\1{13}$/.test(c))return false;
+  const v=ch=>ch.charCodeAt(0)-48;
+  const dv=(base,pesos)=>{const s=[...base].reduce((t,ch,i)=>t+v(ch)*pesos[i],0)%11;return s<2?0:11-s};
+  const p1=[5,4,3,2,9,8,7,6,5,4,3,2],p2=[6,5,4,3,2,9,8,7,6,5,4,3,2];
+  const d1=dv(c.slice(0,12),p1),d2=dv(c.slice(0,12)+d1,p2);
+  return c.slice(12)===`${d1}${d2}`;
+}
+
+// Máscara enquanto digita
+$('cnpj').addEventListener('input',e=>{const c=limpa(e.target.value).slice(0,14);let o=c;if(c.length>2)o=c.slice(0,2)+'.'+c.slice(2);if(c.length>5)o=o.slice(0,6)+'.'+c.slice(5);if(c.length>8)o=o.slice(0,10)+'/'+c.slice(8);if(c.length>12)o=o.slice(0,15)+'-'+c.slice(12);e.target.value=o});
+
+// Histórico local
+const HK='consulta-cnpj-hist';
+const lerHist=()=>{try{return JSON.parse(localStorage.getItem(HK))||[]}catch{return[]}};
+function salvarHist(c,nome){try{const h=lerHist().filter(x=>x.c!==c);h.unshift({c,n:nome});localStorage.setItem(HK,JSON.stringify(h.slice(0,8)))}catch{}desenhaHist()}
+function desenhaHist(){const h=lerHist();$('hist').innerHTML=h.map(x=>`<button type="button" data-c="${esc(x.c)}">${esc((x.n||'').slice(0,26))} · ${esc(fmt(x.c))}</button>`).join('')}
+$('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('cnpj').value=fmt(b.dataset.c);consultar(b.dataset.c)}});
+desenhaHist();
+
+// Busca: BrasilAPI e, se falhar, Minha Receita (mesmo formato de campos)
+async function buscar(c){
+  const fontes=[`https://brasilapi.com.br/api/cnpj/v1/${c}`,`https://minhareceita.org/${c}`];
+  let ultimo='';
+  for(const u of fontes){
+    try{const r=await fetch(u);if(r.status===404){ultimo='nao';continue}if(!r.ok){ultimo='erro';continue}const j=await r.json();if(j&&j.cnpj)return j}catch{ultimo='erro'}
+  }
+  throw new Error(ultimo);
+}
+
+// Tipo de empresa pela natureza jurídica
+function tipoDe(d){
+  const n=Number(d.codigo_natureza_juridica)||0, socios=(d.qsa||[]).length;
+  if(n===2135&&d.opcao_pelo_mei)return{k:'mei',nome:'MEI (Microempreendedor Individual)'};
+  if(n===2135)return{k:'ei',nome:'Empresário Individual'};
+  if(n===2062)return socios<=1?{k:'ltda',nome:'Sociedade Limitada Unipessoal (SLU)'}:{k:'ltda',nome:'Sociedade Limitada (LTDA)'};
+  if(n===2305||n===2313)return{k:'ltda',nome:'EIRELI (convertida em SLU pela Lei 14.195/2021)'};
+  if(n===2046||n===2054)return{k:'sa',nome:n===2046?'Sociedade Anônima Aberta':'Sociedade Anônima Fechada'};
+  if(n===2232||n===2240||n===2259||n===2267)return{k:'ss',nome:'Sociedade Simples'};
+  if(n===2143)return{k:'coop',nome:'Cooperativa'};
+  if(n===3999||n===3069||n===3204||n===3220)return{k:'assoc',nome:n===3069?'Fundação Privada':'Associação / entidade sem fins lucrativos'};
+  return{k:'outro',nome:d.natureza_juridica||'Outra natureza jurídica'};
+}
+const regimeDe=d=>d.opcao_pelo_mei?'SIMEI (MEI)':d.opcao_pelo_simples?'Simples Nacional':(()=>{const r=(d.regime_tributario||[]).slice(-1)[0];return r?.forma_de_tributacao?r.forma_de_tributacao.toLowerCase().replace(/^./,x=>x.toUpperCase())+` (${r.ano})`:'Lucro Presumido ou Real (não informado na base)'})();
+
+// Alertas a partir dos dados públicos
+function alertas(d,t){
+  const a=[], sit=(d.descricao_situacao_cadastral||'').toUpperCase(), mot=(d.descricao_motivo_situacao_cadastral||'').toUpperCase();
+  if(sit==='ATIVA')a.push({c:'ok',t:'CNPJ ativo na Receita',x:'Situação cadastral regular. Isso não garante ausência de débitos: confira as certidões abaixo.'});
+  if(sit==='INAPTA'){
+    const omis=/OMISS/.test(mot), loc=/LOCALIZ/.test(mot), fato=/INEXIST/.test(mot);
+    a.push({c:'bad',t:'CNPJ INAPTO'+(mot?` — ${d.descricao_motivo_situacao_cadastral}`:''),x:omis?'A Receita bloqueou o CNPJ porque faltam declarações obrigatórias. Enquanto estiver inapto, a empresa não emite nota e os pagamentos podem ser retidos.':loc?'A Receita não encontrou a empresa no endereço cadastrado.':fato?'A Receita considerou que a empresa não existe de fato no endereço ou não tem atividade.':'O CNPJ está bloqueado pela Receita.',
+      p:omis?(t.k==='mei'?['Entre em DASN-SIMEI e entregue todas as declarações anuais em falta (uma por ano).','Pague os DAS em aberto pelo PGMEI ou parcele (o parcelamento do MEI fica no próprio PGMEI).','Depois de entregar, a reativação costuma ser automática em alguns dias. Se não for, peça pelo e-CAC ou pelo Fale Conosco da Receita.']:['Descubra quais declarações faltam no e-CAC (Situação Fiscal > Pendências de declaração).','Entregue as omissas: PGDAS-D/DEFIS (Simples) ou DCTFWeb, ECF e EFD (demais regimes), mesmo sem movimento.','Pague ou parcele as multas por atraso no Regularize/e-CAC.','Com tudo entregue, a regularização do CNPJ é automática ou pedida no e-CAC (processo digital).'])
+        :loc?['Atualize o endereço pela Redesim (alteração cadastral) ou pela Junta Comercial.','Se o endereço estiver certo, peça a reativação no e-CAC com comprovante de endereço.']
+        :fato?['Junte provas de que a empresa funciona (contrato de aluguel, notas, fotos, contas).','Apresente pedido de reativação no e-CAC (processo digital) ou procure um contador: o caso costuma exigir defesa.']
+        :['Abra o e-CAC (Situação Fiscal) para ver o motivo detalhado e siga a orientação da Receita.']});
+  }
+  if(sit==='SUSPENSA')a.push({c:'bad',t:'CNPJ SUSPENSO'+(mot?` — ${d.descricao_motivo_situacao_cadastral}`:''),x:'Geralmente há uma inconsistência cadastral ou um pedido em análise (por exemplo, baixa em andamento).',p:['Consulte o motivo no e-CAC ou no Portal Redesim.','Corrija o dado pedido pela Receita ou acompanhe o processo de baixa até o fim.']});
+  if(sit==='BAIXADA')a.push({c:'warn',t:`CNPJ BAIXADO em ${data(d.data_situacao_cadastral)}`+(mot?` — ${d.descricao_motivo_situacao_cadastral}`:''),x:'A empresa já está encerrada. Débitos anteriores à baixa continuam cobráveis do titular ou dos sócios e administradores da época (LC 123/2006, art. 9º).',p:[t.k==='mei'?'Confira se a DASN-SIMEI de extinção foi entregue e se há DAS em aberto no PGMEI.':'Confira se as declarações de extinção foram entregues (DEFIS/PGDAS-D de situação especial no Simples; ECF/ECD e DCTFWeb nos demais).','Consulte a lista de devedores da PGFN pelo CPF dos sócios.']});
+  if(sit==='NULA')a.push({c:'bad',t:'CNPJ NULO',x:'A inscrição foi anulada pela Receita (vício na abertura, duplicidade ou fraude). Não pode ser usada.',p:['Consulte o motivo no e-CAC ou presencialmente na Receita. Se houver erro, apresente recurso.']});
+  if(d.situacao_especial)a.push({c:'bad',t:`Situação especial: ${d.situacao_especial}`+(d.data_situacao_especial?` (desde ${data(d.data_situacao_especial)})`:''),x:'Falência, recuperação judicial, liquidação ou intervenção. A baixa e as dívidas seguem o processo judicial ou extrajudicial em curso; procure o administrador judicial ou um advogado.'});
+  if(d.data_exclusao_do_mei&&!d.opcao_pelo_mei)a.push({c:'warn',t:`Desenquadrado do MEI em ${data(d.data_exclusao_do_mei)}`,x:'A empresa deixou de ser MEI (por pedido, faturamento acima do limite, débito, atividade ou sócio). Desde então passou a ter as obrigações de ME: contador, PGDAS-D, DEFIS e notas fiscais.',p:['Veja o motivo no Portal do Simples Nacional (Consulta Optantes e DTE-SN).','Se a exclusão foi por débitos, regularize e peça a volta ao Simples/SIMEI em janeiro.','Se a empresa não está mais funcionando, siga o passo a passo de baixa de ME/EI abaixo.']});
+  if(d.data_exclusao_do_simples&&!d.opcao_pelo_simples)a.push({c:'warn',t:`Excluída do Simples Nacional em ${data(d.data_exclusao_do_simples)}`,x:'A causa mais comum é débito com a Receita, o estado ou o município. Fora do Simples, a empresa passa para Lucro Presumido ou Real.',p:['Leia o termo de exclusão no DTE-SN (Portal do Simples Nacional, com certificado ou código de acesso).','Regularize os débitos e faça nova opção em janeiro, se ainda valer a pena.']});
+  if(t.k==='mei'&&sit==='ATIVA')a.push({c:'warn',t:'Checagem obrigatória do MEI',x:'Os dados públicos não mostram se a DASN-SIMEI está entregue e se os DAS estão pagos. São as duas pendências mais comuns.',p:['Abra o PGMEI e veja os meses em aberto (consulta com o CNPJ).','Abra a DASN-SIMEI e veja se falta algum ano.']});
+  const idade=anos(d.data_inicio_atividade);
+  if(idade!==null&&idade<1)a.push({c:'warn',t:'Empresa aberta há menos de 1 ano',x:'Algumas certidões e cadastros podem ainda não refletir a abertura.'});
+  if(!d.email&&!d.ddd_telefone_1)a.push({c:'warn',t:'Cadastro sem telefone nem e-mail',x:'A Receita e o Simples avisam pelo DTE (caixa postal). Atualize o contato pela Redesim para não perder intimações.'});
+  return a;
+}
+
+// Consultas oficiais (o que a base pública não mostra)
+function consultas(d,t){
+  const uf=d.uf||'', c=d.cnpj;
+  const L=[
+    {n:'Certidão de débitos federais (Receita + PGFN)',u:'https://solucoes.receita.fazenda.gov.br/Servicos/certidaointernet/PJ/Emitir',a:'Livre',m:'Mostra se há débito federal ou dívida ativa da União. Se der "positiva", veja o detalhe no e-CAC.'},
+    {n:'Situação fiscal completa (e-CAC)',u:'https://cav.receita.fazenda.gov.br/autenticacao/login',a:'gov.br prata/ouro ou certificado',m:'Lista débitos, declarações em falta e processos. É o relatório mais completo da Receita.'},
+    {n:'Dívida ativa da União (Regularize)',u:'https://www.regularize.pgfn.gov.br/',a:'gov.br',m:'Débitos já enviados à PGFN, com parcelamento e transação (descontos) quando disponíveis.'},
+    {n:'Lista pública de devedores da PGFN',u:'https://www.listadevedores.pgfn.gov.br/',a:'Livre',m:'Busca por CNPJ ou CPF dos sócios na dívida ativa federal.'},
+    {n:'Comprovante oficial do CNPJ',u:'https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/Cnpjreva_Solicitacao.asp',a:'Livre',m:'Cartão CNPJ atualizado direto da Receita.'},
+    {n:'Optante do Simples / MEI (histórico)',u:'https://consopt.www8.receita.fazenda.gov.br/consultaoptantes',a:'Livre',m:'Períodos no Simples e no SIMEI, com datas de exclusão.'},
+    {n:'Certificado de regularidade do FGTS (CRF)',u:'https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf',a:'Livre',m:'Débitos de FGTS de quem tem ou teve empregado.'},
+    {n:'Certidão trabalhista (CNDT)',u:'https://cndt-certidao.tst.jus.br/inicio.faces',a:'Livre',m:'Condenações trabalhistas não pagas.'},
+    {n:'Protestos em cartório (CENPROT)',u:'https://www.pesquisaprotesto.com.br/',a:'Livre',m:'Títulos protestados em todo o Brasil.'},
+    {n:`Débitos estaduais (${uf||'UF'})`,u:uf==='SP'?'https://www.dividaativa.pge.sp.gov.br/sc/pages/crda/emitirCrda.jsf':'https://www.google.com/search?q='+encodeURIComponent(`certidão negativa débitos estaduais ${uf} pge sefaz`),a:'Livre',m:'ICMS e dívida ativa do estado. Importante para comércio e indústria.'},
+    {n:`Inscrição estadual (Sintegra)`,u:'http://www.sintegra.gov.br/',a:'Livre',m:'Se a empresa tem IE ativa, ela precisa ser baixada na SEFAZ ao fechar.'},
+    {n:`Débitos municipais (${d.municipio||'prefeitura'})`,u:'https://www.google.com/search?q='+encodeURIComponent(`certidão negativa tributos mobiliários prefeitura ${d.municipio||''} ${uf}`),a:'Livre ou senha da prefeitura',m:'ISS, taxa de licença e alvará. Prestadores de serviço quase sempre têm inscrição municipal.'}
+  ];
+  if(t.k==='mei')L.unshift(
+    {n:'DAS do MEI em aberto (PGMEI)',u:'https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/pgmei.app/Identificacao',a:'Livre (só o CNPJ)',m:'Meses não pagos, emissão de guias e parcelamento.'},
+    {n:'Declaração anual do MEI (DASN-SIMEI)',u:'https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/dasnsimei.app/Identificacao',a:'Livre (só o CNPJ)',m:'Mostra os anos já declarados e entrega os que faltam.'},
+    {n:'Portal do Empreendedor (MEI)',u:'https://www.gov.br/empresas-e-negocios/pt-br/empreendedor',a:'gov.br prata/ouro',m:'Alteração de dados, certificado CCMEI e baixa do MEI.'});
+  else if(d.opcao_pelo_simples)L.unshift({n:'Portal do Simples Nacional (PGDAS-D, DEFIS, DTE-SN)',u:'https://www8.receita.fazenda.gov.br/SimplesNacional/',a:'Código de acesso ou certificado',m:'Apurações mensais, DEFIS e mensagens de exclusão.'});
+  if(['ltda','sa','coop','ei','mei'].includes(t.k))L.push({n:`Junta Comercial (${uf})`,u:uf==='SP'?'https://www.jucesponline.sp.gov.br/':'https://www.google.com/search?q='+encodeURIComponent('junta comercial '+uf),a:'Livre / gov.br',m:'Atos registrados, sócios e situação na Junta.'});
+  L.push({n:'Redesim (abertura, alteração e baixa)',u:'https://www.gov.br/empresas-e-negocios/pt-br/redesim',a:'gov.br',m:'Ponto de partida para alterar ou baixar CNPJ integrado com Junta, estado e município.'});
+  return L;
+}
+
+// Passo a passo de baixa por tipo
+const BAIXA={
+  mei:{t:'MEI',p:[
+    ['Resolva o que trava o CPF depois','Pague ou parcele os DAS em aberto no PGMEI e entregue as DASN-SIMEI de anos anteriores. A baixa é permitida mesmo com débito, mas a dívida passa a ser cobrada no CPF do titular.'],
+    ['Encerre empregado e notas','Se tiver empregado, faça a rescisão e o eSocial antes. Cancele notas futuras e emita as últimas notas pendentes.'],
+    ['Peça a baixa no Portal do Empreendedor','gov.br > Empresas e Negócios > Empreendedor > "Já sou MEI" > "Baixa de MEI" > "Solicitar baixa". Entre com a conta gov.br (prata ou ouro), confira os dados e confirme. A baixa sai na hora e é gratuita.'],
+    ['Guarde o comprovante','Baixe o certificado (CCMEI) de baixa ao final.'],
+    ['Entregue a DASN-SIMEI de extinção','Na DASN-SIMEI escolha o ano da baixa e marque "Situação especial – Extinção". Prazo: até 30 de junho, se a baixa foi de janeiro a abril; ou até o último dia do mês seguinte, se foi de maio a dezembro (Resolução CGSN 140/2018, art. 109). Entregar fora do prazo gera multa.'],
+    ['Pague o DAS do mês da baixa','O DAS da última competência vence no dia 20 do mês seguinte.'],
+    ['Inscrições estadual e municipal','A baixa costuma ser comunicada automaticamente pela Redesim. Se tinha inscrição estadual ou municipal, confira depois de 30 a 60 dias e, se continuar ativa, peça a baixa na SEFAZ ou prefeitura.'],
+    ['Guarde os documentos por 5 anos','Notas, DAS e declarações podem ser cobrados até 5 anos depois.']]},
+  ei:{t:'Empresário Individual / ME / EPP',p:[
+    ['Levante as pendências','Certidão federal, e-CAC (Situação Fiscal), FGTS, estadual e municipal (links na seção de consultas). A baixa é permitida com débitos (LC 123/2006, art. 9º); as dívidas ficam com o titular.'],
+    ['Coloque as declarações em dia','No Simples: todas as apurações do PGDAS-D, inclusive meses sem receita, e as DEFIS. Fora do Simples: DCTFWeb, EFD-Reinf, ECF e demais.'],
+    ['Encerre empregados e eSocial','Rescisões, FGTS, guia de recolhimento e evento de encerramento no eSocial.'],
+    ['Faça o pedido no Coletor Nacional / Redesim','gov.br > Redesim > baixa. Preencha a solicitação e guarde o número do protocolo e do DBE.'],
+    ['Requerimento de extinção na Junta Comercial','No portal da Junta do estado (em SP, JUCESP/Via Rápida Empresa), anexe o requerimento de extinção e o protocolo Redesim, assine digitalmente (gov.br ou certificado) e pague a taxa. Com o deferimento, a baixa do CNPJ é feita de forma integrada.'],
+    ['Declarações de extinção','Simples: PGDAS-D até o mês da extinção e DEFIS de situação especial (a partir de 2027 as informações passam a ser prestadas no próprio PGDAS-D). Demais regimes: DCTFWeb do último mês e ECF/ECD de situação especial.'],
+    ['Baixe as inscrições estadual e municipal','Confira na SEFAZ (Sintegra) e na prefeitura. Onde não for automático, peça a baixa e devolva talões/autorizações de nota.'],
+    ['Feche contas e guarde documentos','Encerre a conta PJ e as maquininhas. Guarde livros, notas e declarações por 5 anos.']]},
+  ltda:{t:'LTDA / SLU (Sociedade Limitada)',p:[
+    ['Decisão dos sócios','Sócios decidem pelo encerramento. Na SLU, o sócio único assina sozinho. Defina quem será o liquidante (normalmente o administrador).'],
+    ['Levante e trate as pendências','Certidão federal, e-CAC, PGFN, FGTS, CNDT, estadual e municipal. Débitos não impedem a baixa (LC 123/2006, art. 9º; Lei 11.598/2007, art. 7º-A), mas passam a ser cobrados dos sócios e administradores da época. Alguns estados exigem regularizar o ICMS antes.'],
+    ['Coloque as declarações em dia','Simples: PGDAS-D e DEFIS. Presumido/Real: DCTFWeb, EFD-Reinf, EFD-Contribuições, EFD ICMS/IPI, ECD e ECF.'],
+    ['Encerre empregados, contratos e ativos','Rescisões e eSocial, aluguel e fornecedores. Venda ou distribua os bens e feche o balanço de encerramento com o contador.'],
+    ['Distrato social','Documento que dissolve a sociedade: qualificação dos sócios, motivo, partilha de haveres, responsável pela guarda dos livros e declaração de quitação. Pode ser gerado no sistema da Junta.'],
+    ['Pedido na Redesim (Coletor Nacional)','gov.br > Redesim > baixa da empresa. Gere o protocolo e o DBE.'],
+    ['Protocolo na Junta Comercial','Anexe o distrato e o protocolo Redesim, assine digitalmente e pague a taxa. Após o deferimento, a baixa do CNPJ sai de forma integrada (os órgãos têm até 60 dias para refletir).'],
+    ['Declarações de extinção','Simples: PGDAS-D até o mês do evento e DEFIS de situação especial. Presumido/Real: DCTFWeb e EFD-Reinf do último mês, ECD e ECF de situação especial (extinção), evento de encerramento no eSocial.'],
+    ['Inscrições estadual e municipal','Confira se foram baixadas automaticamente. Se não, peça na SEFAZ e na prefeitura e inutilize as numerações de nota fiscal não usadas.'],
+    ['Pós-baixa','Encerre conta bancária e certificados digitais. Guarde livros e documentos por 5 anos com o responsável indicado no distrato.']]},
+  ss:{t:'Sociedade Simples',p:[
+    ['Decisão dos sócios e pendências','Mesmo levantamento de débitos e declarações das limitadas.'],
+    ['Distrato no Cartório (RCPJ)','A sociedade simples é registrada no Cartório de Registro Civil de Pessoas Jurídicas, não na Junta. Registre o distrato no mesmo cartório.'],
+    ['Baixa do CNPJ na Receita','Com o distrato registrado, faça o pedido de baixa no Coletor Nacional (Redesim) e envie o DBE com o distrato pelo processo digital do e-CAC, se for pedido.'],
+    ['Declarações de extinção','Simples: PGDAS-D e DEFIS de situação especial. Demais: DCTFWeb, ECD e ECF de situação especial.'],
+    ['Conselho profissional e prefeitura','Cancele o registro no conselho de classe (CRC, CREA, OAB etc.) e a inscrição municipal.']]},
+  assoc:{t:'Associação / Fundação',p:[
+    ['Assembleia de dissolução','Convoque e realize a assembleia conforme o estatuto (quórum e prazo). Em fundação, a extinção depende do Ministério Público.'],
+    ['Destino do patrimônio','O patrimônio restante vai para a entidade prevista no estatuto (normalmente outra sem fins lucrativos). Nada pode ser repartido entre associados.'],
+    ['Liquidação e prestação de contas','Pague as obrigações, encerre empregados e contratos e aprove as contas finais.'],
+    ['Registro da ata no Cartório (RCPJ)','Registre a ata de dissolução e de aprovação das contas.'],
+    ['Baixa do CNPJ','Pedido no Coletor Nacional (Redesim) com o DBE e a ata registrada.'],
+    ['Declarações finais','ECF de situação especial, DCTFWeb e eSocial do último mês, e baixa de imunidade/isenção municipal e estadual se houver.']]},
+  coop:{t:'Cooperativa',p:[
+    ['Assembleia geral de dissolução','Delibera a dissolução e nomeia o liquidante (Lei 5.764/1971).'],
+    ['Liquidação','Realize o ativo, pague o passivo, destine os fundos indivisíveis (FATES e reserva) conforme a lei e o estatuto.'],
+    ['Assembleia de encerramento','Aprova as contas finais do liquidante.'],
+    ['Junta Comercial e Redesim','Arquive as atas na Junta e faça o pedido de baixa integrado pela Redesim.'],
+    ['Declarações e inscrições','ECD/ECF de situação especial, DCTFWeb, eSocial, baixa estadual e municipal; cancelamento na OCB estadual, se filiada.']]},
+  sa:{t:'Sociedade Anônima',p:[
+    ['AGE de dissolução','Assembleia geral extraordinária aprova a dissolução e nomeia o liquidante (Lei 6.404/1976).'],
+    ['Publicações e liquidação','Publique as atas, realize o ativo e pague o passivo. O liquidante presta contas periodicamente.'],
+    ['AGE de encerramento','Aprova as contas finais e declara extinta a companhia.'],
+    ['Junta Comercial e Redesim','Arquive as atas e faça o pedido de baixa pela Redesim.'],
+    ['Declarações de extinção','ECD e ECF de situação especial, DCTFWeb, EFDs e eSocial. Companhia aberta: comunicar também a CVM.'],
+    ['Inscrições e guarda de documentos','Baixa estadual e municipal; guarda dos livros por 5 anos.']]}
+};
+
+const SIT_COR={ATIVA:'#0b7a3b',INAPTA:'#b3261e',SUSPENSA:'#9a5b00',BAIXADA:'#5b5f66',NULA:'#b3261e'};
+let atual=null;
+
+function render(d){
+  const t=tipoDe(d), sit=(d.descricao_situacao_cadastral||'').toUpperCase(), al=alertas(d,t), cs=consultas(d,t);
+  const end=[[d.descricao_tipo_de_logradouro,d.logradouro].filter(Boolean).join(' '),d.numero,d.complemento,d.bairro,`${d.municipio||''}/${d.uf||''}`,d.cep?'CEP '+String(d.cep).replace(/(\d{5})(\d{3})/,'$1-$2'):''].filter(x=>x&&String(x).trim()).join(', ');
+  const idade=anos(d.data_inicio_atividade);
+  const tabK=BAIXA[t.k]?t.k:'ei';
+  $('inicio').hidden=true;
+  $('res').innerHTML=`
+  <section class="card">
+    <div class="topo">
+      <div><h2>${esc(d.razao_social)}</h2>${d.nome_fantasia?`<p class="fant">${esc(d.nome_fantasia)}</p>`:''}<span class="tipo">${esc(t.nome)}</span></div>
+      <span class="sit" style="background:${SIT_COR[sit]||'#5b5f66'}">${esc(sit||'—')}</span>
+    </div>
+    <div class="grid">
+      <div><small>CNPJ</small>${esc(fmt(d.cnpj))} · ${esc(d.descricao_identificador_matriz_filial||'')}</div>
+      <div><small>Situação desde</small>${esc(data(d.data_situacao_cadastral))}${d.descricao_motivo_situacao_cadastral&&!/SEM MOTIVO/i.test(d.descricao_motivo_situacao_cadastral)?' · '+esc(d.descricao_motivo_situacao_cadastral):''}</div>
+      <div><small>Abertura</small>${esc(data(d.data_inicio_atividade))}${idade!==null?` (${idade} ${idade===1?'ano':'anos'})`:''}</div>
+      <div><small>Natureza jurídica</small>${esc(d.codigo_natureza_juridica||'')} · ${esc(d.natureza_juridica||'')}</div>
+      <div><small>Porte</small>${esc(d.porte||'')}</div>
+      <div><small>Regime</small>${esc(regimeDe(d))}</div>
+      <div><small>Simples Nacional</small>${d.opcao_pelo_simples?'Optante desde '+esc(data(d.data_opcao_pelo_simples)):d.data_exclusao_do_simples?'Excluída em '+esc(data(d.data_exclusao_do_simples)):'Não optante'}</div>
+      <div><small>MEI</small>${d.opcao_pelo_mei?'Sim, desde '+esc(data(d.data_opcao_pelo_mei)):d.data_exclusao_do_mei?'Saiu em '+esc(data(d.data_exclusao_do_mei)):'Não'}</div>
+      <div><small>Capital social</small>${esc(reais(d.capital_social))}</div>
+      <div><small>Contato</small>${esc([fone(d.ddd_telefone_1),fone(d.ddd_telefone_2),(d.email||'').toLowerCase()].filter(Boolean).join(' · ')||'Não informado')}</div>
+      <div style="grid-column:1/-1"><small>Endereço</small>${esc(end)}</div>
+    </div>
+    <div class="acoes noprint">
+      <button class="btn" id="copiar" type="button">Copiar relatório</button>
+      <button class="btn" type="button" onclick="window.print()">Imprimir ou salvar PDF</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Alertas e pendências</h2>
+    ${al.map(x=>`<div class="alerta ${x.c==='ok'?'ok':x.c==='bad'?'bad':''}"><b>${esc(x.t)}</b>${esc(x.x||'')}${x.p?`<ol>${x.p.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}</div>`).join('')}
+  </section>
+
+  <section class="card">
+    <h2>Onde conferir cada pendência</h2>
+    <p class="nota">Débitos e declarações em atraso não aparecem na base pública. Estas são as consultas oficiais, na ordem em que vale a pena fazer.</p>
+    <div class="lista">${cs.map(x=>`<div class="item"><h3><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a></h3><p>${esc(x.m)}</p><span class="tag">${esc(x.a)}</span></div>`).join('')}</div>
+  </section>
+
+  <section class="card">
+    <h2>Atividades</h2>
+    <table class="stack"><thead><tr><th>CNAE</th><th>Descrição</th><th>Tipo</th></tr></thead><tbody>
+      <tr><td>${esc(d.cnae_fiscal)}</td><td>${esc(d.cnae_fiscal_descricao)}</td><td>Principal</td></tr>
+      ${(d.cnaes_secundarios||[]).filter(c=>c.codigo).map(c=>`<tr><td>${esc(c.codigo)}</td><td>${esc(c.descricao)}</td><td>Secundária</td></tr>`).join('')}
+    </tbody></table>
+  </section>
+
+  <section class="card">
+    <h2>Sócios e administradores</h2>
+    ${(d.qsa||[]).length?`<table class="stack"><thead><tr><th>Nome</th><th>Qualificação</th><th>Entrada</th><th>Faixa etária</th></tr></thead><tbody>${d.qsa.map(s=>`<tr><td>${esc(s.nome_socio)}</td><td>${esc(s.qualificacao_socio)}</td><td>${esc(data(s.data_entrada_sociedade))}</td><td>${esc(s.faixa_etaria||'')}</td></tr>`).join('')}</tbody></table>`:`<p class="nota">${t.k==='mei'||t.k==='ei'?'Empresa individual: o responsável é o próprio titular.':'Nenhum sócio informado na base pública.'}</p>`}
+  </section>
+
+  <section class="card">
+    <h2>Passo a passo para fechar o CNPJ</h2>
+    <p class="nota">Aberto no tipo desta empresa (${esc(t.nome)}). Toque nos outros tipos para comparar.</p>
+    <div class="tabs noprint" role="tablist">${Object.entries(BAIXA).map(([k,v])=>`<button class="tab" role="tab" data-k="${k}" aria-selected="${k===tabK}">${esc(v.t)}</button>`).join('')}</div>
+    <div id="passos"></div>
+    ${sit==='INAPTA'?'<div class="alerta bad"><b>Antes da baixa</b>Com o CNPJ inapto por omissão, normalmente é preciso entregar as declarações em falta primeiro, senão o pedido de baixa é recusado.</div>':''}
+    ${sit==='BAIXADA'?'<div class="alerta"><b>Esta empresa já está baixada</b>Use os passos só para conferir se as declarações de extinção e os débitos finais foram resolvidos.</div>':''}
+  </section>`;
+  const desenhaPassos=k=>{$('passos').innerHTML=`<ol class="passos">${BAIXA[k].p.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ol>`;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k))};
+  desenhaPassos(tabK);
+  document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)desenhaPassos(b.dataset.k)});
+  $('copiar').addEventListener('click',async()=>{const txt=relatorio(d,t,al,cs);try{await navigator.clipboard.writeText(txt);$('copiar').textContent='Copiado'}catch{$('copiar').textContent='Não deu para copiar'}setTimeout(()=>$('copiar').textContent='Copiar relatório',2000)});
+  atual=d;
+}
+
+function relatorio(d,t,al,cs){
+  const L=[`CONSULTA CNPJ ${fmt(d.cnpj)}`,`${d.razao_social}${d.nome_fantasia?' ('+d.nome_fantasia+')':''}`,`Tipo: ${t.nome}`,`Situação: ${d.descricao_situacao_cadastral} desde ${data(d.data_situacao_cadastral)}`,`Abertura: ${data(d.data_inicio_atividade)} · Porte: ${d.porte||''} · Regime: ${regimeDe(d)}`,`Atividade principal: ${d.cnae_fiscal} ${d.cnae_fiscal_descricao}`,`Endereço: ${d.logradouro||''}, ${d.numero||''} - ${d.municipio||''}/${d.uf||''}`,'','ALERTAS:'];
+  al.forEach(a=>{L.push('- '+a.t+(a.x?': '+a.x:''));(a.p||[]).forEach((p,i)=>L.push(`   ${i+1}. ${p}`))});
+  L.push('','CONSULTAS OFICIAIS:');cs.forEach(c=>L.push(`- ${c.n}: ${c.u}`));
+  L.push('',`Consulta feita em ${new Date().toLocaleString('pt-BR')}`);
+  return L.join('\n');
+}
+
+async function consultar(c){
+  c=limpa(c);
+  if(!valido(c)){$('msg').textContent='CNPJ inválido. Confira os 14 caracteres (os 2 últimos são dígitos verificadores).';return}
+  $('msg').textContent='Consultando a base da Receita…';
+  try{const d=await buscar(c);$('msg').textContent='';render(d);salvarHist(c,d.razao_social);history.replaceState(null,'','#'+c);$('res').scrollIntoView({behavior:'smooth',block:'start'})}
+  catch(e){$('msg').textContent=e.message==='nao'?'CNPJ não encontrado na base pública. Se foi aberto há poucos dias, consulte o comprovante oficial da Receita.':'Não consegui consultar agora. Tente de novo em instantes.'}
+}
+$('f').addEventListener('submit',e=>{e.preventDefault();consultar($('cnpj').value)});
+const h=location.hash.slice(1);if(h){$('cnpj').value=fmt(limpa(h));consultar(h)}
+}
+</script>
+</body>
+</html>
