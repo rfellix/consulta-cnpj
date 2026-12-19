@@ -82,6 +82,22 @@ th{color:var(--mute);font-weight:500;font-size:13px}
 .passos li b{display:block}
 .passos li span{color:var(--mute);font-size:15px}
 .nota{font-size:14px;color:var(--mute)}
+.prog{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+.prog .bar{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--acc);width:0}
+.chk{list-style:none;padding:0;margin:0}
+.chk li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+.chk input{width:24px;height:24px;margin:2px 0 0;accent-color:var(--acc);cursor:pointer}
+.chk label{cursor:pointer;font-weight:600}
+.chk .n{color:var(--acc);margin-right:6px}
+.chk p{margin:4px 0;color:var(--mute);font-size:15px}
+.chk .onde{font-size:14px;margin:6px 0 2px}
+.chk .onde b{color:var(--ink)}
+.chk .lk{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chk .lk a{font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
+.chk .lk a:hover{border-color:var(--acc)}
+.chk li.feito label{text-decoration:line-through;color:var(--mute)}
+@media print{.chk input{appearance:none;width:16px;height:16px;border:1px solid #000}.chk input:checked{background:#000}}
 </style>
 <main class="wrap" id="main">
   <section class="card vazio" id="inicio">
@@ -213,63 +229,100 @@ function consultas(d,t){
   return L;
 }
 
-// Passo a passo de baixa por tipo
+// Checklist de baixa por tipo: [título, o que fazer, onde fazer, [[rótulo, link], ...]]
+const L_={
+  pgmei:['PGMEI (DAS do MEI)','https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/pgmei.app/Identificacao'],
+  dasn:['DASN-SIMEI','https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/dasnsimei.app/Identificacao'],
+  baixamei:['Baixa de MEI (gov.br)','https://www.gov.br/pt-br/servicos/portal-do-empreendedor-quero-deixar-de-ser-mei'],
+  empreendedor:['Portal do Empreendedor','https://www.gov.br/empresas-e-negocios/pt-br/empreendedor'],
+  certfed:['Certidão federal','https://solucoes.receita.fazenda.gov.br/Servicos/certidaointernet/PJ/Emitir'],
+  ecac:['e-CAC','https://cav.receita.fazenda.gov.br/autenticacao/login'],
+  regularize:['Regularize (PGFN)','https://www.regularize.pgfn.gov.br/'],
+  crf:['FGTS (CRF)','https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf'],
+  cndt:['Certidão trabalhista','https://cndt-certidao.tst.jus.br/inicio.faces'],
+  esocial:['eSocial','https://login.esocial.gov.br/'],
+  simples:['Portal do Simples Nacional','https://www8.receita.fazenda.gov.br/SimplesNacional/'],
+  sped:['SPED (ECD e ECF)','https://sped.rfb.gov.br/'],
+  redesim:['Redesim (gov.br)','https://www.gov.br/empresas-e-negocios/pt-br/redesim'],
+  cnpj:['Comprovante do CNPJ','https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/Cnpjreva_Solicitacao.asp'],
+  sintegra:['Sintegra (inscrição estadual)','http://www.sintegra.gov.br/'],
+  junta:['{JUNTA}','{JUNTA_URL}'],
+  estadual:['Débitos estaduais ({UF})','{EST_URL}'],
+  prefeitura:['Prefeitura de {MUN}','{MUN_URL}'],
+  rcpj:['Cartório de Pessoas Jurídicas','https://www.google.com/search?q=cart%C3%B3rio+registro+civil+de+pessoas+jur%C3%ADdicas+{MUNQ}']
+};
 const BAIXA={
   mei:{t:'MEI',p:[
-    ['Resolva o que trava o CPF depois','Pague ou parcele os DAS em aberto no PGMEI e entregue as DASN-SIMEI de anos anteriores. A baixa é permitida mesmo com débito, mas a dívida passa a ser cobrada no CPF do titular.'],
-    ['Encerre empregado e notas','Se tiver empregado, faça a rescisão e o eSocial antes. Cancele notas futuras e emita as últimas notas pendentes.'],
-    ['Peça a baixa no Portal do Empreendedor','gov.br > Empresas e Negócios > Empreendedor > "Já sou MEI" > "Baixa de MEI" > "Solicitar baixa". Entre com a conta gov.br (prata ou ouro), confira os dados e confirme. A baixa sai na hora e é gratuita.'],
-    ['Guarde o comprovante','Baixe o certificado (CCMEI) de baixa ao final.'],
-    ['Entregue a DASN-SIMEI de extinção','Na DASN-SIMEI escolha o ano da baixa e marque "Situação especial – Extinção". Prazo: até 30 de junho, se a baixa foi de janeiro a abril; ou até o último dia do mês seguinte, se foi de maio a dezembro (Resolução CGSN 140/2018, art. 109). Entregar fora do prazo gera multa.'],
-    ['Pague o DAS do mês da baixa','O DAS da última competência vence no dia 20 do mês seguinte.'],
-    ['Inscrições estadual e municipal','A baixa costuma ser comunicada automaticamente pela Redesim. Se tinha inscrição estadual ou municipal, confira depois de 30 a 60 dias e, se continuar ativa, peça a baixa na SEFAZ ou prefeitura.'],
-    ['Guarde os documentos por 5 anos','Notas, DAS e declarações podem ser cobrados até 5 anos depois.']]},
+    ['Consultar DAS em aberto','Veja os meses não pagos. Pague ou parcele: a baixa é permitida com débito, mas a dívida passa para o CPF do titular.','PGMEI, só com o CNPJ',['pgmei']],
+    ['Conferir as declarações anuais','Entregue a DASN-SIMEI de cada ano que estiver faltando.','DASN-SIMEI, só com o CNPJ',['dasn']],
+    ['Encerrar empregado (se tiver)','Rescisão, FGTS e evento de desligamento no eSocial antes da baixa.','eSocial (gov.br) e Caixa',['esocial','crf']],
+    ['Emitir as últimas notas e cancelar pendentes','Notas fiscais de serviço na prefeitura ou NF-e/NFS-e nacional.','Emissor de notas que você já usa',[]],
+    ['Pedir a baixa do MEI','"Já sou MEI" > "Baixa de MEI" > "Solicitar baixa". Entre com gov.br prata ou ouro, confira os dados e confirme. Sai na hora e é gratuita.','Portal do Empreendedor (gov.br)',['baixamei','empreendedor']],
+    ['Salvar o comprovante de baixa','Baixe o certificado (CCMEI) e o comprovante do CNPJ já baixado.','Portal do Empreendedor e Receita',['empreendedor','cnpj']],
+    ['Entregar a DASN-SIMEI de extinção','Escolha o ano da baixa e marque "Situação especial – Extinção". Prazo: até 30/06 se a baixa foi de janeiro a abril; até o último dia do mês seguinte se foi de maio a dezembro.','DASN-SIMEI',['dasn']],
+    ['Pagar o DAS do último mês','Vence no dia 20 do mês seguinte à baixa.','PGMEI',['pgmei']],
+    ['Conferir inscrições estadual e municipal','Depois de 30 a 60 dias, veja se continuam ativas. Se sim, peça a baixa no órgão.','SEFAZ e prefeitura',['sintegra','prefeitura']],
+    ['Guardar documentos por 5 anos','Notas, DAS, declarações e comprovante de baixa.','Arquivo próprio',[]]]},
   ei:{t:'Empresário Individual / ME / EPP',p:[
-    ['Levante as pendências','Certidão federal, e-CAC (Situação Fiscal), FGTS, estadual e municipal (links na seção de consultas). A baixa é permitida com débitos (LC 123/2006, art. 9º); as dívidas ficam com o titular.'],
-    ['Coloque as declarações em dia','No Simples: todas as apurações do PGDAS-D, inclusive meses sem receita, e as DEFIS. Fora do Simples: DCTFWeb, EFD-Reinf, ECF e demais.'],
-    ['Encerre empregados e eSocial','Rescisões, FGTS, guia de recolhimento e evento de encerramento no eSocial.'],
-    ['Faça o pedido no Coletor Nacional / Redesim','gov.br > Redesim > baixa. Preencha a solicitação e guarde o número do protocolo e do DBE.'],
-    ['Requerimento de extinção na Junta Comercial','No portal da Junta do estado (em SP, JUCESP/Via Rápida Empresa), anexe o requerimento de extinção e o protocolo Redesim, assine digitalmente (gov.br ou certificado) e pague a taxa. Com o deferimento, a baixa do CNPJ é feita de forma integrada.'],
-    ['Declarações de extinção','Simples: PGDAS-D até o mês da extinção e DEFIS de situação especial (a partir de 2027 as informações passam a ser prestadas no próprio PGDAS-D). Demais regimes: DCTFWeb do último mês e ECF/ECD de situação especial.'],
-    ['Baixe as inscrições estadual e municipal','Confira na SEFAZ (Sintegra) e na prefeitura. Onde não for automático, peça a baixa e devolva talões/autorizações de nota.'],
-    ['Feche contas e guarde documentos','Encerre a conta PJ e as maquininhas. Guarde livros, notas e declarações por 5 anos.']]},
+    ['Tirar a certidão federal','Mostra se há débito com Receita ou PGFN.','Receita Federal (livre)',['certfed']],
+    ['Ver a situação fiscal completa','Lista débitos e declarações em falta.','e-CAC com gov.br ou certificado',['ecac','regularize']],
+    ['Conferir FGTS, trabalhista, estado e município','Certidões de regularidade de cada órgão.','Caixa, TST, SEFAZ/PGE e prefeitura',['crf','cndt','estadual','prefeitura']],
+    ['Colocar as declarações em dia','Simples: PGDAS-D de todos os meses (inclusive sem receita) e DEFIS. Fora do Simples: DCTFWeb, EFD-Reinf e ECF.','Portal do Simples ou e-CAC',['simples','ecac']],
+    ['Encerrar empregados','Rescisões, FGTS e eventos de desligamento e encerramento.','eSocial',['esocial']],
+    ['Abrir o pedido de baixa na Redesim','Preencha o pedido de baixa e guarde protocolo e DBE.','Redesim (gov.br)',['redesim']],
+    ['Registrar a extinção na Junta Comercial','Requerimento de extinção + protocolo Redesim, assinatura digital e taxa. Com o deferimento, a baixa do CNPJ é integrada.','{JUNTA}',['junta']],
+    ['Entregar as declarações de extinção','Simples: PGDAS-D até o mês da extinção e DEFIS de situação especial (em 2027 passa a ser no próprio PGDAS-D). Demais: DCTFWeb do último mês e ECF/ECD de situação especial.','Portal do Simples, e-CAC e SPED',['simples','ecac','sped']],
+    ['Baixar inscrição estadual e municipal','Onde não for automático, peça a baixa e inutilize numerações de nota não usadas.','SEFAZ e prefeitura',['sintegra','prefeitura']],
+    ['Conferir o CNPJ baixado','Emita o comprovante com situação BAIXADA.','Receita Federal',['cnpj']],
+    ['Fechar contas e guardar documentos','Conta PJ, maquininhas e certificado digital. Guarde tudo por 5 anos.','Banco e arquivo próprio',[]]]},
   ltda:{t:'LTDA / SLU (Sociedade Limitada)',p:[
-    ['Decisão dos sócios','Sócios decidem pelo encerramento. Na SLU, o sócio único assina sozinho. Defina quem será o liquidante (normalmente o administrador).'],
-    ['Levante e trate as pendências','Certidão federal, e-CAC, PGFN, FGTS, CNDT, estadual e municipal. Débitos não impedem a baixa (LC 123/2006, art. 9º; Lei 11.598/2007, art. 7º-A), mas passam a ser cobrados dos sócios e administradores da época. Alguns estados exigem regularizar o ICMS antes.'],
-    ['Coloque as declarações em dia','Simples: PGDAS-D e DEFIS. Presumido/Real: DCTFWeb, EFD-Reinf, EFD-Contribuições, EFD ICMS/IPI, ECD e ECF.'],
-    ['Encerre empregados, contratos e ativos','Rescisões e eSocial, aluguel e fornecedores. Venda ou distribua os bens e feche o balanço de encerramento com o contador.'],
-    ['Distrato social','Documento que dissolve a sociedade: qualificação dos sócios, motivo, partilha de haveres, responsável pela guarda dos livros e declaração de quitação. Pode ser gerado no sistema da Junta.'],
-    ['Pedido na Redesim (Coletor Nacional)','gov.br > Redesim > baixa da empresa. Gere o protocolo e o DBE.'],
-    ['Protocolo na Junta Comercial','Anexe o distrato e o protocolo Redesim, assine digitalmente e pague a taxa. Após o deferimento, a baixa do CNPJ sai de forma integrada (os órgãos têm até 60 dias para refletir).'],
-    ['Declarações de extinção','Simples: PGDAS-D até o mês do evento e DEFIS de situação especial. Presumido/Real: DCTFWeb e EFD-Reinf do último mês, ECD e ECF de situação especial (extinção), evento de encerramento no eSocial.'],
-    ['Inscrições estadual e municipal','Confira se foram baixadas automaticamente. Se não, peça na SEFAZ e na prefeitura e inutilize as numerações de nota fiscal não usadas.'],
-    ['Pós-baixa','Encerre conta bancária e certificados digitais. Guarde livros e documentos por 5 anos com o responsável indicado no distrato.']]},
+    ['Formalizar a decisão dos sócios','Reunião ou declaração (na SLU, o sócio único decide). Defina o liquidante.','Entre os sócios, com o contador',[]],
+    ['Tirar a certidão federal','Débitos com Receita e PGFN.','Receita Federal (livre)',['certfed']],
+    ['Ver a situação fiscal completa','Débitos e declarações em falta.','e-CAC com gov.br ou certificado',['ecac','regularize']],
+    ['Conferir FGTS, trabalhista, estado e município','Alguns estados exigem ICMS quitado ou parcelado antes da baixa.','Caixa, TST, SEFAZ/PGE e prefeitura',['crf','cndt','estadual','prefeitura']],
+    ['Colocar as declarações em dia','Simples: PGDAS-D e DEFIS. Presumido/Real: DCTFWeb, EFD-Reinf, EFD-Contribuições, EFD ICMS/IPI, ECD e ECF.','Portal do Simples, e-CAC e SPED',['simples','ecac','sped']],
+    ['Encerrar empregados e contratos','Rescisões, eSocial, aluguel, fornecedores e venda ou partilha dos bens.','eSocial e contador',['esocial']],
+    ['Fazer o balanço de encerramento','Apura o patrimônio final para a partilha entre os sócios.','Contador',[]],
+    ['Elaborar e assinar o distrato social','Qualificação dos sócios, motivo, partilha, quem guarda os livros e quitação. Pode ser gerado no sistema da Junta.','{JUNTA}',['junta']],
+    ['Abrir o pedido de baixa na Redesim','Gere o protocolo e o DBE.','Redesim (gov.br)',['redesim']],
+    ['Protocolar o distrato na Junta','Anexe distrato e protocolo Redesim, assine digitalmente e pague a taxa. Os órgãos têm até 60 dias para refletir a baixa.','{JUNTA}',['junta']],
+    ['Entregar as declarações de extinção','Simples: PGDAS-D até o mês do evento e DEFIS de situação especial. Presumido/Real: DCTFWeb e EFD-Reinf do último mês, ECD e ECF de situação especial, encerramento no eSocial.','Portal do Simples, e-CAC, SPED e eSocial',['simples','ecac','sped','esocial']],
+    ['Baixar inscrição estadual e municipal','Onde não for automático, peça a baixa e inutilize numerações de nota.','SEFAZ e prefeitura',['sintegra','prefeitura']],
+    ['Conferir o CNPJ baixado','Comprovante com situação BAIXADA.','Receita Federal',['cnpj']],
+    ['Encerrar conta e guardar documentos','Conta bancária e certificados. Livros e documentos por 5 anos com o responsável do distrato.','Banco e arquivo',[]]]},
   ss:{t:'Sociedade Simples',p:[
-    ['Decisão dos sócios e pendências','Mesmo levantamento de débitos e declarações das limitadas.'],
-    ['Distrato no Cartório (RCPJ)','A sociedade simples é registrada no Cartório de Registro Civil de Pessoas Jurídicas, não na Junta. Registre o distrato no mesmo cartório.'],
-    ['Baixa do CNPJ na Receita','Com o distrato registrado, faça o pedido de baixa no Coletor Nacional (Redesim) e envie o DBE com o distrato pelo processo digital do e-CAC, se for pedido.'],
-    ['Declarações de extinção','Simples: PGDAS-D e DEFIS de situação especial. Demais: DCTFWeb, ECD e ECF de situação especial.'],
-    ['Conselho profissional e prefeitura','Cancele o registro no conselho de classe (CRC, CREA, OAB etc.) e a inscrição municipal.']]},
+    ['Formalizar a decisão dos sócios','Reunião ou deliberação conforme o contrato social.','Entre os sócios',[]],
+    ['Levantar débitos e declarações','Certidão federal, e-CAC, FGTS, trabalhista e prefeitura.','Receita, PGFN, Caixa, TST e prefeitura',['certfed','ecac','crf','cndt','prefeitura']],
+    ['Colocar as declarações em dia','Simples: PGDAS-D e DEFIS. Demais: DCTFWeb, EFD-Reinf, ECD e ECF.','Portal do Simples, e-CAC e SPED',['simples','ecac','sped']],
+    ['Registrar o distrato no cartório','A sociedade simples é registrada no Cartório de Registro Civil de Pessoas Jurídicas, não na Junta.','Cartório (RCPJ) onde a sociedade foi registrada',['rcpj']],
+    ['Pedir a baixa do CNPJ','Pedido de baixa com DBE. Se a Receita pedir, envie o distrato registrado por processo digital no e-CAC.','Redesim e e-CAC',['redesim','ecac']],
+    ['Entregar as declarações de extinção','Simples: PGDAS-D e DEFIS de situação especial. Demais: DCTFWeb, ECD e ECF de situação especial.','Portal do Simples, e-CAC e SPED',['simples','ecac','sped']],
+    ['Cancelar conselho e inscrição municipal','CRC, CREA, OAB ou outro conselho; inscrição e alvará na prefeitura.','Conselho de classe e prefeitura',['prefeitura']],
+    ['Conferir o CNPJ baixado','Comprovante com situação BAIXADA.','Receita Federal',['cnpj']]]},
   assoc:{t:'Associação / Fundação',p:[
-    ['Assembleia de dissolução','Convoque e realize a assembleia conforme o estatuto (quórum e prazo). Em fundação, a extinção depende do Ministério Público.'],
-    ['Destino do patrimônio','O patrimônio restante vai para a entidade prevista no estatuto (normalmente outra sem fins lucrativos). Nada pode ser repartido entre associados.'],
-    ['Liquidação e prestação de contas','Pague as obrigações, encerre empregados e contratos e aprove as contas finais.'],
-    ['Registro da ata no Cartório (RCPJ)','Registre a ata de dissolução e de aprovação das contas.'],
-    ['Baixa do CNPJ','Pedido no Coletor Nacional (Redesim) com o DBE e a ata registrada.'],
-    ['Declarações finais','ECF de situação especial, DCTFWeb e eSocial do último mês, e baixa de imunidade/isenção municipal e estadual se houver.']]},
+    ['Convocar a assembleia de dissolução','Siga quórum e prazos do estatuto. Fundação: a extinção depende do Ministério Público.','Associados (e MP, se fundação)',[]],
+    ['Definir o destino do patrimônio','Vai para a entidade prevista no estatuto. Nada é repartido entre associados.','Assembleia',[]],
+    ['Liquidar e prestar contas','Pague obrigações, encerre empregados e contratos, aprove as contas finais.','Diretoria, contador e eSocial',['esocial']],
+    ['Registrar a ata no cartório','Ata de dissolução e de aprovação das contas.','Cartório (RCPJ)',['rcpj']],
+    ['Pedir a baixa do CNPJ','Pedido com DBE e ata registrada.','Redesim e e-CAC',['redesim','ecac']],
+    ['Entregar as declarações finais','ECF de situação especial, DCTFWeb e eSocial do último mês.','e-CAC, SPED e eSocial',['ecac','sped','esocial']],
+    ['Encerrar imunidades e inscrições','Isenções e inscrições no estado e no município.','SEFAZ e prefeitura',['sintegra','prefeitura']],
+    ['Conferir o CNPJ baixado','Comprovante com situação BAIXADA.','Receita Federal',['cnpj']]]},
   coop:{t:'Cooperativa',p:[
-    ['Assembleia geral de dissolução','Delibera a dissolução e nomeia o liquidante (Lei 5.764/1971).'],
-    ['Liquidação','Realize o ativo, pague o passivo, destine os fundos indivisíveis (FATES e reserva) conforme a lei e o estatuto.'],
-    ['Assembleia de encerramento','Aprova as contas finais do liquidante.'],
-    ['Junta Comercial e Redesim','Arquive as atas na Junta e faça o pedido de baixa integrado pela Redesim.'],
-    ['Declarações e inscrições','ECD/ECF de situação especial, DCTFWeb, eSocial, baixa estadual e municipal; cancelamento na OCB estadual, se filiada.']]},
+    ['Assembleia geral de dissolução','Delibera e nomeia o liquidante (Lei 5.764/1971).','Cooperados',[]],
+    ['Liquidar','Realize o ativo, pague o passivo, destine FATES e reservas conforme lei e estatuto.','Liquidante e contador',[]],
+    ['Assembleia de encerramento','Aprova as contas finais do liquidante.','Cooperados',[]],
+    ['Arquivar as atas e pedir a baixa','Atas na Junta e pedido de baixa integrado.','{JUNTA} e Redesim',['junta','redesim']],
+    ['Entregar declarações e baixar inscrições','ECD/ECF de situação especial, DCTFWeb, eSocial; SEFAZ, prefeitura e OCB.','SPED, e-CAC, eSocial, SEFAZ e prefeitura',['sped','ecac','esocial','sintegra','prefeitura']],
+    ['Conferir o CNPJ baixado','Comprovante com situação BAIXADA.','Receita Federal',['cnpj']]]},
   sa:{t:'Sociedade Anônima',p:[
-    ['AGE de dissolução','Assembleia geral extraordinária aprova a dissolução e nomeia o liquidante (Lei 6.404/1976).'],
-    ['Publicações e liquidação','Publique as atas, realize o ativo e pague o passivo. O liquidante presta contas periodicamente.'],
-    ['AGE de encerramento','Aprova as contas finais e declara extinta a companhia.'],
-    ['Junta Comercial e Redesim','Arquive as atas e faça o pedido de baixa pela Redesim.'],
-    ['Declarações de extinção','ECD e ECF de situação especial, DCTFWeb, EFDs e eSocial. Companhia aberta: comunicar também a CVM.'],
-    ['Inscrições e guarda de documentos','Baixa estadual e municipal; guarda dos livros por 5 anos.']]}
+    ['AGE de dissolução','Aprova a dissolução e nomeia o liquidante (Lei 6.404/1976).','Acionistas',[]],
+    ['Publicar e liquidar','Publique as atas, realize o ativo e pague o passivo.','Liquidante e contador',[]],
+    ['AGE de encerramento','Aprova as contas finais e declara extinta a companhia.','Acionistas',[]],
+    ['Arquivar as atas e pedir a baixa','Atas na Junta e pedido de baixa integrado.','{JUNTA} e Redesim',['junta','redesim']],
+    ['Entregar as declarações de extinção','ECD e ECF de situação especial, DCTFWeb, EFDs e eSocial. Companhia aberta: comunicar a CVM.','SPED, e-CAC e eSocial',['sped','ecac','esocial']],
+    ['Baixar inscrições e guardar livros','SEFAZ e prefeitura; livros por 5 anos.','SEFAZ e prefeitura',['sintegra','prefeitura']],
+    ['Conferir o CNPJ baixado','Comprovante com situação BAIXADA.','Receita Federal',['cnpj']]]}
 };
 
 const SIT_COR={ATIVA:'#0b7a3b',INAPTA:'#b3261e',SUSPENSA:'#9a5b00',BAIXADA:'#5b5f66',NULA:'#b3261e'};
@@ -331,16 +384,34 @@ function render(d){
   </section>
 
   <section class="card">
-    <h2>Passo a passo para fechar o CNPJ</h2>
-    <p class="nota">Aberto no tipo desta empresa (${esc(t.nome)}). Toque nos outros tipos para comparar.</p>
+    <h2>Checklist para fechar o CNPJ</h2>
+    <p class="nota">Aberto no tipo desta empresa (${esc(t.nome)}). Marque cada etapa ao concluir: o progresso fica salvo neste aparelho para este CNPJ. Toque nos outros tipos para comparar.</p>
     <div class="tabs noprint" role="tablist">${Object.entries(BAIXA).map(([k,v])=>`<button class="tab" role="tab" data-k="${k}" aria-selected="${k===tabK}">${esc(v.t)}</button>`).join('')}</div>
+    <div class="prog"><div class="bar"><i id="pbar"></i></div><span id="ptxt"></span></div>
     <div id="passos"></div>
+    <div class="acoes noprint"><button class="btn" id="copiarChk" type="button">Copiar checklist</button><button class="btn" id="limparChk" type="button">Desmarcar tudo</button></div>
     ${sit==='INAPTA'?'<div class="alerta bad"><b>Antes da baixa</b>Com o CNPJ inapto por omissão, normalmente é preciso entregar as declarações em falta primeiro, senão o pedido de baixa é recusado.</div>':''}
     ${sit==='BAIXADA'?'<div class="alerta"><b>Esta empresa já está baixada</b>Use os passos só para conferir se as declarações de extinção e os débitos finais foram resolvidos.</div>':''}
   </section>`;
-  const desenhaPassos=k=>{$('passos').innerHTML=`<ol class="passos">${BAIXA[k].p.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ol>`;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k))};
+  const uf=d.uf||'', mun=d.municipio||'';
+  const V={'{JUNTA}':uf==='SP'?'JUCESP (Junta Comercial de SP)':`Junta Comercial ${uf}`.trim(),
+    '{JUNTA_URL}':uf==='SP'?'https://www.jucesponline.sp.gov.br/':'https://www.google.com/search?q='+encodeURIComponent('junta comercial '+uf+' baixa empresa'),
+    '{UF}':uf||'UF','{EST_URL}':uf==='SP'?'https://www.dividaativa.pge.sp.gov.br/sc/pages/crda/emitirCrda.jsf':'https://www.google.com/search?q='+encodeURIComponent(`certidão negativa débitos estaduais ${uf}`),
+    '{MUN}':mun?mun.replace(/\B\w+/g,w=>w.toLowerCase()):'sua cidade','{MUN_URL}':'https://www.google.com/search?q='+encodeURIComponent(`prefeitura ${mun} ${uf} baixa inscrição municipal certidão`),'{MUNQ}':encodeURIComponent(mun+' '+uf)};
+  const sub=s=>String(s).replace(/\{[A-Z_]+\}/g,m=>V[m]??m);
+  let kAtual=tabK;
+  const chave=k=>`consulta-cnpj-chk-${d.cnpj}-${k}`;
+  const lerChk=k=>{try{return JSON.parse(localStorage.getItem(chave(k)))||[]}catch{return[]}};
+  const gravarChk=(k,a)=>{try{localStorage.setItem(chave(k),JSON.stringify(a))}catch{}};
+  const progresso=()=>{const tot=BAIXA[kAtual].p.length,f=lerChk(kAtual).filter(Boolean).length;$('pbar').style.width=(f/tot*100)+'%';$('ptxt').textContent=`${f} de ${tot}`};
+  const desenhaPassos=k=>{kAtual=k;const m=lerChk(k);
+    $('passos').innerHTML=`<ol class="chk">${BAIXA[k].p.map(([a,b,onde,lks],i)=>`<li class="${m[i]?'feito':''}"><input type="checkbox" id="c${k}${i}" data-i="${i}" ${m[i]?'checked':''}><div><label for="c${k}${i}"><span class="n">${i+1}.</span>${esc(sub(a))}</label><p>${esc(sub(b))}</p><div class="onde"><b>Onde:</b> ${esc(sub(onde))}</div>${lks.length?`<div class="lk">${lks.map(x=>`<a href="${esc(sub(L_[x][1]))}" target="_blank" rel="noopener">${esc(sub(L_[x][0]))} ↗</a>`).join('')}</div>`:''}</div></li>`).join('')}</ol>`;
+    document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k));progresso()};
   desenhaPassos(tabK);
   document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)desenhaPassos(b.dataset.k)});
+  $('passos').addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox')return;const m=lerChk(kAtual);m[+c.dataset.i]=c.checked;gravarChk(kAtual,m);c.closest('li').classList.toggle('feito',c.checked);progresso()});
+  $('limparChk').addEventListener('click',()=>{gravarChk(kAtual,[]);desenhaPassos(kAtual)});
+  $('copiarChk').addEventListener('click',async()=>{const m=lerChk(kAtual);const txt=[`CHECKLIST PARA FECHAR O CNPJ ${fmt(d.cnpj)} - ${d.razao_social}`,`Tipo: ${BAIXA[kAtual].t}`,''].concat(BAIXA[kAtual].p.map(([a,b,onde,lks],i)=>`${m[i]?'[x]':'[ ]'} ${i+1}. ${sub(a)}\n    ${sub(b)}\n    Onde: ${sub(onde)}${lks.map(x=>`\n    ${sub(L_[x][0])}: ${sub(L_[x][1])}`).join('')}`)).join('\n');try{await navigator.clipboard.writeText(txt);$('copiarChk').textContent='Copiado'}catch{$('copiarChk').textContent='Não deu para copiar'}setTimeout(()=>$('copiarChk').textContent='Copiar checklist',2000)});
   $('copiar').addEventListener('click',async()=>{const txt=relatorio(d,t,al,cs);try{await navigator.clipboard.writeText(txt);$('copiar').textContent='Copiado'}catch{$('copiar').textContent='Não deu para copiar'}setTimeout(()=>$('copiar').textContent='Copiar relatório',2000)});
   atual=d;
 }
