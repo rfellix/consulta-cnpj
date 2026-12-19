@@ -19,7 +19,7 @@ button,input{font:inherit}
 .btn:focus-visible,input:focus-visible,.tab:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media print{.noprint{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid;border:1px solid #ccc}}
+@media print{.noprint{display:none!important}.alerta ol{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid;border:1px solid #ccc}}
 </style>
 </head>
 <body>
@@ -364,7 +364,7 @@ function render(d){
     ${al.map(x=>`<div class="alerta ${x.c==='ok'?'ok':x.c==='bad'?'bad':''}"><b>${esc(x.t)}</b>${esc(x.x||'')}${x.p?`<ol>${x.p.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}</div>`).join('')}
   </section>
 
-  <section class="card">
+  <section class="card noprint">
     <h2>Onde conferir cada pendência</h2>
     <p class="nota">Débitos e declarações em atraso não aparecem na base pública. Estas são as consultas oficiais, na ordem em que vale a pena fazer.</p>
     <div class="lista">${cs.map(x=>`<div class="item"><h3><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a></h3><p>${esc(x.m)}</p><span class="tag">${esc(x.a)}</span></div>`).join('')}</div>
@@ -383,7 +383,7 @@ function render(d){
     ${(d.qsa||[]).length?`<table class="stack"><thead><tr><th>Nome</th><th>Qualificação</th><th>Entrada</th><th>Faixa etária</th></tr></thead><tbody>${d.qsa.map(s=>`<tr><td>${esc(s.nome_socio)}</td><td>${esc(s.qualificacao_socio)}</td><td>${esc(data(s.data_entrada_sociedade))}</td><td>${esc(s.faixa_etaria||'')}</td></tr>`).join('')}</tbody></table>`:`<p class="nota">${t.k==='mei'||t.k==='ei'?'Empresa individual: o responsável é o próprio titular.':'Nenhum sócio informado na base pública.'}</p>`}
   </section>
 
-  <section class="card">
+  <section class="card noprint">
     <h2>Checklist para fechar o CNPJ</h2>
     <p class="nota">Aberto no tipo desta empresa (${esc(t.nome)}). Marque cada etapa ao concluir: o progresso fica salvo neste aparelho para este CNPJ. Toque nos outros tipos para comparar.</p>
     <div class="tabs noprint" role="tablist">${Object.entries(BAIXA).map(([k,v])=>`<button class="tab" role="tab" data-k="${k}" aria-selected="${k===tabK}">${esc(v.t)}</button>`).join('')}</div>
