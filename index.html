@@ -153,6 +153,7 @@ function tipoDe(d){
   if(n===2062)return socios<=1?{k:'ltda',nome:'Sociedade Limitada Unipessoal (SLU)'}:{k:'ltda',nome:'Sociedade Limitada (LTDA)'};
   if(n===2305||n===2313)return{k:'ltda',nome:'EIRELI (convertida em SLU pela Lei 14.195/2021)'};
   if(n===2046||n===2054)return{k:'sa',nome:n===2046?'Sociedade Anônima Aberta':'Sociedade Anônima Fechada'};
+  if(n===2038)return{k:'sa',nome:'Sociedade de Economia Mista (S.A.)'};
   if(n===2232||n===2240||n===2259||n===2267)return{k:'ss',nome:'Sociedade Simples'};
   if(n===2143)return{k:'coop',nome:'Cooperativa'};
   if(n===3999||n===3069||n===3204||n===3220)return{k:'assoc',nome:n===3069?'Fundação Privada':'Associação / entidade sem fins lucrativos'};
