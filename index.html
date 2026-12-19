@@ -82,6 +82,11 @@ th{color:var(--mute);font-weight:500;font-size:13px}
 .passos li b{display:block}
 .passos li span{color:var(--mute);font-size:15px}
 .nota{font-size:14px;color:var(--mute)}
+.serv-g{margin-top:18px}
+.serv-g>h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:10px}
+.item.rec{border-color:var(--acc);border-width:2px}
+.tag.rec{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.serv-top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .prog{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
 .prog .bar{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
 .prog .bar i{display:block;height:100%;background:var(--acc);width:0}
@@ -106,6 +111,7 @@ th{color:var(--mute);font-weight:500;font-size:13px}
     <p>Débitos em valores, declarações em atraso e certidões não são públicos. Para esses, a página lista cada consulta oficial com o link, o que ela mostra e qual acesso precisa (livre, gov.br, código de acesso ou certificado digital).</p>
     <p>Aceita CNPJ numérico e o novo CNPJ alfanumérico.</p>
   </section>
+  <section class="card noprint" id="servHome"></section>
   <div id="res"></div>
 </main>
 
@@ -229,6 +235,38 @@ function consultas(d,t){
   return L;
 }
 
+// Serviços rápidos: guias, Simples Nacional, MEI e certidões. g = grupo, k = para quem é (geral, simples, mei)
+const SERV=[
+  {g:'Guias e pagamentos',k:'geral',n:'Emitir DARF com multa e juros (SicalcWeb)',u:'https://sicalc.receita.economia.gov.br/sicalc/principal',a:'Livre',m:'Calcula multa e juros de tributo federal em atraso e gera o DARF com código de barras. Precisa do código da receita e do período.'},
+  {g:'Guias e pagamentos',k:'geral',n:'DARF da DCTFWeb (INSS e retenções)',u:'https://cav.receita.fazenda.gov.br/autenticacao/login',a:'Certificado ou procuração',m:'No e-CAC: Declarações e Demonstrativos > DCTFWeb. Emite a guia das contribuições declaradas no eSocial e na EFD-Reinf.'},
+  {g:'Guias e pagamentos',k:'mei',n:'DAS do MEI (PGMEI)',u:'https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/pgmei.app/Identificacao',a:'Livre (só o CNPJ)',m:'Guia mensal do MEI, meses em atraso já com multa e juros e consulta de débitos.'},
+  {g:'Guias e pagamentos',k:'simples',n:'DAS do Simples Nacional (PGDAS-D)',u:'https://www8.receita.fazenda.gov.br/SimplesNacional/Servicos/Grupo.aspx?grp=t&area=1',a:'Código de acesso ou certificado',m:'Apuração mensal e emissão do DAS. Também gera o DAS avulso de meses já apurados e em atraso.'},
+  {g:'Guias e pagamentos',k:'geral',n:'Guias da dívida ativa (Regularize)',u:'https://www.regularize.pgfn.gov.br/',a:'gov.br',m:'DARF e DAS de débitos já inscritos na dívida ativa da União, parcelamento e transação com desconto.'},
+  {g:'Guias e pagamentos',k:'geral',n:'Parcelamentos na Receita (e-CAC)',u:'https://cav.receita.fazenda.gov.br/autenticacao/login',a:'gov.br prata/ouro ou certificado',m:'No e-CAC: Pagamentos e Parcelamentos. Pedido, consulta e emissão das parcelas de débitos federais e do Simples.'},
+  {g:'Simples Nacional e MEI',k:'geral',n:'Consulta optantes do Simples e do MEI',u:'https://consopt.www8.receita.fazenda.gov.br/consultaoptantes',a:'Livre',m:'Se a empresa está no Simples ou no SIMEI, com o histórico de entradas e exclusões.'},
+  {g:'Simples Nacional e MEI',k:'simples',n:'Serviços do Simples Nacional',u:'https://www8.receita.fazenda.gov.br/SimplesNacional/Servicos/Grupo.aspx?grp=t&area=1',a:'Código de acesso ou certificado',m:'Opção pelo Simples, PGDAS-D, DEFIS (declaração anual), parcelamento e comunicação de exclusão.'},
+  {g:'Simples Nacional e MEI',k:'mei',n:'Serviços do Simei (MEI)',u:'https://www8.receita.fazenda.gov.br/SimplesNacional/Servicos/Grupo.aspx?grp=t&area=2',a:'Código de acesso ou certificado',m:'Opção e desenquadramento do MEI, parcelamento dos DAS em atraso e restituição.'},
+  {g:'Simples Nacional e MEI',k:'mei',n:'Declaração anual do MEI (DASN-SIMEI)',u:'https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/dasnsimei.app/Identificacao',a:'Livre (só o CNPJ)',m:'Entrega a declaração do ano anterior até 31 de maio e as declarações em atraso.'},
+  {g:'Simples Nacional e MEI',k:'simples',n:'Caixa postal do Simples (DTE-SN)',u:'https://www8.receita.fazenda.gov.br/SimplesNacional/',a:'Código de acesso ou certificado',m:'Termos de exclusão, intimações e avisos do Simples Nacional e do MEI. Vale conferir antes de qualquer serviço.'},
+  {g:'Simples Nacional e MEI',k:'mei',n:'Portal do Empreendedor (MEI)',u:'https://www.gov.br/empresas-e-negocios/pt-br/empreendedor',a:'gov.br prata/ouro',m:'Abertura, alteração de dados, certificado CCMEI e baixa do MEI.'},
+  {g:'Simples Nacional e MEI',k:'geral',n:'Emissor nacional de NFS-e',u:'https://www.nfse.gov.br/EmissorNacional',a:'gov.br ou certificado',m:'Nota fiscal de serviço pelo padrão nacional. Obrigatória para o MEI prestador de serviço.'},
+  {g:'Certidões e cadastro',k:'geral',n:'Certidão de débitos federais',u:'https://servicos.receitafederal.gov.br/servico/certidoes/#/home/cnpj',a:'Livre',m:'Certidão negativa ou positiva da Receita e da PGFN.'},
+  {g:'Certidões e cadastro',k:'geral',n:'Comprovante do CNPJ',u:'https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/Cnpjreva_Solicitacao.asp',a:'Livre',m:'Cartão CNPJ oficial e atualizado.'},
+  {g:'Certidões e cadastro',k:'geral',n:'Certificado de regularidade do FGTS (CRF)',u:'https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf',a:'Livre',m:'Regularidade do FGTS para quem tem ou teve empregado.'},
+  {g:'Certidões e cadastro',k:'geral',n:'Certidão trabalhista (CNDT)',u:'https://cndt-certidao.tst.jus.br/inicio.faces',a:'Livre',m:'Débitos trabalhistas reconhecidos na Justiça do Trabalho.'},
+  {g:'Certidões e cadastro',k:'geral',n:'Procuração eletrônica (Autorizações de acesso)',u:'https://servicos.receitafederal.gov.br/servico/autorizacoes/',a:'gov.br prata/ouro',m:'O cliente autoriza você a acessar o e-CAC da empresa, sem precisar da senha dele.'}
+];
+function servicosHTML(d,t){
+  const foco=!d?null:(t.k==='mei'||d.opcao_pelo_mei)?'mei':d.opcao_pelo_simples?'simples':null;
+  let grupos=[...new Set(SERV.map(x=>x.g))];
+  const card=x=>{const rec=foco&&x.k===foco;return `<div class="item${rec?' rec':''}"><h3><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)} ↗</a></h3><p>${esc(x.m)}</p>${rec?'<span class="tag rec">Para esta empresa</span>':''}<span class="tag">${esc(x.a)}</span></div>`};
+  const ordem=x=>foco&&x.k===foco?0:x.k==='geral'?1:2;
+  const sub=d?`Em destaque, o que se aplica a ${foco==='mei'?'um MEI':foco==='simples'?'uma empresa do Simples Nacional':'esta empresa'}. Muitos serviços pedem o CNPJ: use o botão para copiar só os números.`:'Atalhos para emitir guias e usar os serviços da Receita, do Simples Nacional e do MEI. Consulte um CNPJ para ver o que se aplica a cada empresa.';
+  return `<div class="serv-top"><h2>Serviços rápidos</h2>${d?`<button class="btn" id="copiarCnpj" type="button">Copiar CNPJ (${esc(limpa(d.cnpj))})</button>`:''}</div>
+    <p class="nota">${sub}</p>
+    ${grupos.map(g=>`<div class="serv-g"><h3>${esc(g)}</h3><div class="lista">${SERV.filter(x=>x.g===g).sort((a,b)=>ordem(a)-ordem(b)).map(card).join('')}</div></div>`).join('')}`;
+}
+
 // Checklist de baixa por tipo: [título, o que fazer, onde fazer, [[rótulo, link], ...]]
 const L_={
   pgmei:['PGMEI (DAS do MEI)','https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/pgmei.app/Identificacao'],
@@ -333,7 +371,7 @@ function render(d){
   const end=[[d.descricao_tipo_de_logradouro,d.logradouro].filter(Boolean).join(' '),d.numero,d.complemento,d.bairro,`${d.municipio||''}/${d.uf||''}`,d.cep?'CEP '+String(d.cep).replace(/(\d{5})(\d{3})/,'$1-$2'):''].filter(x=>x&&String(x).trim()).join(', ');
   const idade=anos(d.data_inicio_atividade);
   const tabK=BAIXA[t.k]?t.k:'ei';
-  $('inicio').hidden=true;
+  $('inicio').hidden=true;$('servHome').hidden=true;
   $('res').innerHTML=`
   <section class="card">
     <div class="topo">
@@ -358,6 +396,8 @@ function render(d){
       <button class="btn" type="button" onclick="window.print()">Imprimir ou salvar PDF</button>
     </div>
   </section>
+
+  <section class="card noprint">${servicosHTML(d,t)}</section>
 
   <section class="card">
     <h2>Alertas e pendências</h2>
@@ -413,6 +453,7 @@ function render(d){
   $('limparChk').addEventListener('click',()=>{gravarChk(kAtual,[]);desenhaPassos(kAtual)});
   $('copiarChk').addEventListener('click',async()=>{const m=lerChk(kAtual);const txt=[`CHECKLIST PARA FECHAR O CNPJ ${fmt(d.cnpj)} - ${d.razao_social}`,`Tipo: ${BAIXA[kAtual].t}`,''].concat(BAIXA[kAtual].p.map(([a,b,onde,lks],i)=>`${m[i]?'[x]':'[ ]'} ${i+1}. ${sub(a)}\n    ${sub(b)}\n    Onde: ${sub(onde)}${lks.map(x=>`\n    ${sub(L_[x][0])}: ${sub(L_[x][1])}`).join('')}`)).join('\n');try{await navigator.clipboard.writeText(txt);$('copiarChk').textContent='Copiado'}catch{$('copiarChk').textContent='Não deu para copiar'}setTimeout(()=>$('copiarChk').textContent='Copiar checklist',2000)});
   $('copiar').addEventListener('click',async()=>{const txt=relatorio(d,t,al,cs);try{await navigator.clipboard.writeText(txt);$('copiar').textContent='Copiado'}catch{$('copiar').textContent='Não deu para copiar'}setTimeout(()=>$('copiar').textContent='Copiar relatório',2000)});
+  $('copiarCnpj').addEventListener('click',async()=>{const b=$('copiarCnpj'),o=b.textContent;try{await navigator.clipboard.writeText(limpa(d.cnpj));b.textContent='CNPJ copiado'}catch{b.textContent='Não deu para copiar'}setTimeout(()=>b.textContent=o,2000)});
   atual=d;
 }
 
@@ -431,6 +472,7 @@ async function consultar(c){
   try{const d=await buscar(c);$('msg').textContent='';render(d);salvarHist(c,d.razao_social);history.replaceState(null,'','#'+c);$('res').scrollIntoView({behavior:'smooth',block:'start'})}
   catch(e){$('msg').textContent=e.message==='nao'?'CNPJ não encontrado na base pública. Se foi aberto há poucos dias, consulte o comprovante oficial da Receita.':'Não consegui consultar agora. Tente de novo em instantes.'}
 }
+$('servHome').innerHTML=servicosHTML(null,null);
 $('f').addEventListener('submit',e=>{e.preventDefault();consultar($('cnpj').value)});
 const h=location.hash.slice(1);if(h){$('cnpj').value=fmt(limpa(h));consultar(h)}
 }
