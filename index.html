@@ -114,7 +114,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--mute);fo
 </style>
 <footer>
   <div class="wrap">
-    <p>Dados: Receita Federal (base pública do CNPJ), via BrasilAPI e Minha Receita. A base pública pode ter alguns dias de atraso; o comprovante oficial está nos links de consulta. Regras de baixa conferidas em dezembro de 2026. Para empresas com empregados, débitos altos ou sócios em disputa, confirme o caminho com um contador.</p>
+    <p>Dados: Receita Federal (base pública do CNPJ), via BrasilAPI e Minha Receita. A base pública pode ter alguns dias de atraso; o comprovante oficial está nos links de consulta. Regras de baixa e links conferidos em 19/12/2026. Para empresas com empregados, débitos altos ou sócios em disputa, confirme o caminho com um contador.</p>
     <p>RTM Serviços Administrativos · WhatsApp (11) 99902-8193</p>
   </div>
 </footer>
@@ -206,16 +206,16 @@ function alertas(d,t){
 function consultas(d,t){
   const uf=d.uf||'', c=d.cnpj;
   const L=[
-    {n:'Certidão de débitos federais (Receita + PGFN)',u:'https://solucoes.receita.fazenda.gov.br/Servicos/certidaointernet/PJ/Emitir',a:'Livre',m:'Mostra se há débito federal ou dívida ativa da União. Se der "positiva", veja o detalhe no e-CAC.'},
+    {n:'Certidão de débitos federais (Receita + PGFN)',u:'https://servicos.receitafederal.gov.br/servico/certidoes/#/home/cnpj',a:'Livre',m:'Mostra se há débito federal ou dívida ativa da União. Se der "positiva", veja o detalhe no e-CAC.'},
     {n:'Situação fiscal completa (e-CAC)',u:'https://cav.receita.fazenda.gov.br/autenticacao/login',a:'gov.br prata/ouro ou certificado',m:'Lista débitos, declarações em falta e processos. É o relatório mais completo da Receita.'},
     {n:'Dívida ativa da União (Regularize)',u:'https://www.regularize.pgfn.gov.br/',a:'gov.br',m:'Débitos já enviados à PGFN, com parcelamento e transação (descontos) quando disponíveis.'},
     {n:'Lista pública de devedores da PGFN',u:'https://www.listadevedores.pgfn.gov.br/',a:'Livre',m:'Busca por CNPJ ou CPF dos sócios na dívida ativa federal.'},
     {n:'Comprovante oficial do CNPJ',u:'https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/Cnpjreva_Solicitacao.asp',a:'Livre',m:'Cartão CNPJ atualizado direto da Receita.'},
     {n:'Optante do Simples / MEI (histórico)',u:'https://consopt.www8.receita.fazenda.gov.br/consultaoptantes',a:'Livre',m:'Períodos no Simples e no SIMEI, com datas de exclusão.'},
-    {n:'Certificado de regularidade do FGTS (CRF)',u:'https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf',a:'Livre',m:'Débitos de FGTS de quem tem ou teve empregado.'},
+    {n:'Certificado de regularidade do FGTS (CRF)',u:'https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf',a:'Livre',m:'Débitos de FGTS de quem tem ou teve empregado. Se o site da Caixa der erro de segurança, tente mais tarde: a instabilidade é do próprio portal.'},
     {n:'Certidão trabalhista (CNDT)',u:'https://cndt-certidao.tst.jus.br/inicio.faces',a:'Livre',m:'Condenações trabalhistas não pagas.'},
     {n:'Protestos em cartório (CENPROT)',u:'https://www.pesquisaprotesto.com.br/',a:'Livre',m:'Títulos protestados em todo o Brasil.'},
-    {n:`Débitos estaduais (${uf||'UF'})`,u:uf==='SP'?'https://www.dividaativa.pge.sp.gov.br/sc/pages/crda/emitirCrda.jsf':'https://www.google.com/search?q='+encodeURIComponent(`certidão negativa débitos estaduais ${uf} pge sefaz`),a:'Livre',m:'ICMS e dívida ativa do estado. Importante para comércio e indústria.'},
+    {n:`Débitos estaduais (${uf||'UF'})`,u:uf==='SP'?'https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos':'https://www.google.com/search?q='+encodeURIComponent(`certidão negativa débitos estaduais ${uf} pge sefaz`),a:'Livre',m:'ICMS e dívida ativa do estado. Importante para comércio e indústria.'},
     {n:`Inscrição estadual (Sintegra)`,u:'http://www.sintegra.gov.br/',a:'Livre',m:'Se a empresa tem IE ativa, ela precisa ser baixada na SEFAZ ao fechar.'},
     {n:`Débitos municipais (${d.municipio||'prefeitura'})`,u:'https://www.google.com/search?q='+encodeURIComponent(`certidão negativa tributos mobiliários prefeitura ${d.municipio||''} ${uf}`),a:'Livre ou senha da prefeitura',m:'ISS, taxa de licença e alvará. Prestadores de serviço quase sempre têm inscrição municipal.'}
   ];
@@ -235,14 +235,14 @@ const L_={
   dasn:['DASN-SIMEI','https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/dasnsimei.app/Identificacao'],
   baixamei:['Baixa de MEI (gov.br)','https://www.gov.br/pt-br/servicos/portal-do-empreendedor-quero-deixar-de-ser-mei'],
   empreendedor:['Portal do Empreendedor','https://www.gov.br/empresas-e-negocios/pt-br/empreendedor'],
-  certfed:['Certidão federal','https://solucoes.receita.fazenda.gov.br/Servicos/certidaointernet/PJ/Emitir'],
+  certfed:['Certidão federal','https://servicos.receitafederal.gov.br/servico/certidoes/#/home/cnpj'],
   ecac:['e-CAC','https://cav.receita.fazenda.gov.br/autenticacao/login'],
   regularize:['Regularize (PGFN)','https://www.regularize.pgfn.gov.br/'],
   crf:['FGTS (CRF)','https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf'],
   cndt:['Certidão trabalhista','https://cndt-certidao.tst.jus.br/inicio.faces'],
   esocial:['eSocial','https://login.esocial.gov.br/'],
   simples:['Portal do Simples Nacional','https://www8.receita.fazenda.gov.br/SimplesNacional/'],
-  sped:['SPED (ECD e ECF)','https://sped.rfb.gov.br/'],
+  sped:['SPED (ECD e ECF)','https://www.gov.br/receitafederal/pt-br/assuntos/orientacao-tributaria/declaracoes-e-demonstrativos/sped-sistema-publico-de-escrituracao-digital'],
   redesim:['Redesim (gov.br)','https://www.gov.br/empresas-e-negocios/pt-br/redesim'],
   cnpj:['Comprovante do CNPJ','https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/Cnpjreva_Solicitacao.asp'],
   sintegra:['Sintegra (inscrição estadual)','http://www.sintegra.gov.br/'],
@@ -396,7 +396,7 @@ function render(d){
   const uf=d.uf||'', mun=d.municipio||'';
   const V={'{JUNTA}':uf==='SP'?'JUCESP (Junta Comercial de SP)':`Junta Comercial ${uf}`.trim(),
     '{JUNTA_URL}':uf==='SP'?'https://www.jucesponline.sp.gov.br/':'https://www.google.com/search?q='+encodeURIComponent('junta comercial '+uf+' baixa empresa'),
-    '{UF}':uf||'UF','{EST_URL}':uf==='SP'?'https://www.dividaativa.pge.sp.gov.br/sc/pages/crda/emitirCrda.jsf':'https://www.google.com/search?q='+encodeURIComponent(`certidão negativa débitos estaduais ${uf}`),
+    '{UF}':uf||'UF','{EST_URL}':uf==='SP'?'https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos':'https://www.google.com/search?q='+encodeURIComponent(`certidão negativa débitos estaduais ${uf}`),
     '{MUN}':mun?mun.replace(/\B\w+/g,w=>w.toLowerCase()):'sua cidade','{MUN_URL}':'https://www.google.com/search?q='+encodeURIComponent(`prefeitura ${mun} ${uf} baixa inscrição municipal certidão`),'{MUNQ}':encodeURIComponent(mun+' '+uf)};
   const sub=s=>String(s).replace(/\{[A-Z_]+\}/g,m=>V[m]??m);
   let kAtual=tabK;
